@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="light">
+<title>请立即停止访问 · Stop Access Immediately</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
+<style>
+  :root {
+    --links: #171717;
+    --focus: rgba(23, 23, 23, 0.22);
+    --selection: #d4d4d4;
+    --border: #e2e2e2;
+
+    --ink: #111111;
+    --body-text: #363636;
+    --gray-700: #404040;
+    --gray-500: #737373;
+    --gray-400: #a3a3a3;
+    --gray-200: #e5e5e5;
+    --warning: #c62828;
+  }
+
+  body {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 52px 24px 72px;
+    line-height: 1.68;
+    color: var(--body-text);
+    background: #ffffff;
+  }
+
+  /* Water.css 会在 mailto 链接前加图标，极简版去掉 */
+  a[href^="mailto:"]::before { content: none; }
+
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.15s ease, color 0.15s ease;
+  }
+  a:hover { text-decoration-color: currentColor; }
+
+  /* ---------- 主告警 ---------- */
+  .hero {
+    padding: 0 0 42px;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 18px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--warning);
+  }
+  .kicker::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warning);
+    flex: none;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 6vw, 3.2rem);
+    line-height: 1.14;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .hero h1 .warn { color: var(--warning); }
+
+  .hero .sub-en {
+    margin: 12px 0 0;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+  }
+
+  .lead {
+    margin: 30px 0 0;
+    max-width: 640px;
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: var(--body-text);
+  }
+  .lead-en {
+    margin: 14px 0 0;
+    max-width: 640px;
+    font-size: 0.875rem;
+    line-height: 1.75;
+    color: var(--gray-500);
+  }
+
+  /* ---------- 各语言正文：纯文本堆叠，无卡片 ---------- */
+  .notice {
+    padding: 28px 0 6px;
+  }
+  .notice + .notice {
+    margin-top: 18px;
+    border-top: 1px solid var(--gray-200);
+  }
+  .notice .label {
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray-500);
+  }
+  .notice .label .code {
+    color: var(--gray-400);
+  }
+  .notice h2 {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+    line-height: 1.4;
+    font-weight: 650;
+    color: var(--ink);
+    letter-spacing: 0;
+  }
+  .notice p.message {
+    margin: 0;
+    max-width: 640px;
+    font-size: 0.975rem;
+    line-height: 1.85;
+    color: var(--body-text);
+  }
+  .notice p.contact {
+    margin: 12px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: var(--gray-500);
+  }
+  .notice p.contact a {
+    color: var(--gray-700);
+    text-decoration-color: var(--gray-400);
+    word-break: break-all;
+  }
+  .notice p.contact a:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  @media (max-width: 640px) {
+    body { padding: 36px 18px 52px; }
+    .hero { padding: 0 0 32px; }
+    .lead { font-size: 1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+  <main>
+    <section class="hero">
+      <p class="kicker">警告 · Warning</p>
+      <h1>请立即<span class="warn">停止访问</span></h1>
+      <p class="sub-en">Stop Access Immediately</p>
+      <p class="lead">DG-Probe 的访问正在对本服务造成异常压力，已影响正常可用性。请立即停止所有请求与扫描行为，继续访问将被记录并自动拦截。</p>
+      <p class="lead-en" lang="en">Traffic from DG-Probe is placing abnormal load on this service and affecting its availability. Stop all requests and scanning now — continued access will be logged and automatically blocked.</p>
+    </section>
+
+    <section class="notice" id="lang-zh-cn" data-lang="zh-cn" lang="zh-CN">
+      <p class="label">简体中文 <span class="code">ZH-CN</span></p>
+      <h2>请立即停止访问</h2>
+      <p class="message">检测到 DG-Probe 的访问正在对本服务造成异常压力，已影响正常可用性。请立即停止所有请求与扫描行为。继续访问将被记录并自动拦截。</p>
+      <p class="contact">如你认为是误判，请联系 <a href="mailto:iduhih777@outlook.com">iduhih777@outlook.com</a></p>
+    </section>
+
+    <section class="notice" id="lang-zh-tw" data-lang="zh-tw" lang="zh-TW">
+      <p class="label">繁體中文 <span class="code">ZH-TW</span></p>
+      <h2>請立即停止存取</h2>
+      <p class="message">偵測到 DG-Probe 的存取正對本服務造成異常壓力，已影響正常可用性。請立即停止所有請求與掃描行為。繼續存取將被記錄並自動封鎖。</p>
+      <p class="contact">若您認為這是誤判，請聯絡 <a href="mailto:iduhih777@outlook.com">iduhih777@outlook.com</a></p>
+    </section>
+
+    <section class="notice" id="lang-en" data-lang="en" lang="en">
+      <p class="label">English <span class="code">EN</span></p>
+      <h2>Stop Access Immediately</h2>
+      <p class="message">Traffic from DG-Probe is placing abnormal load on this service and affecting its availability. Stop all requests and scanning now. Continued access will be logged and automatically blocked.</p>
+      <p class="contact">If you believe this is a mistake, contact <a href="mailto:iduhih777@outlook.com">iduhih777@outlook.com</a></p>
+    </section>
+
+    <section class="notice" id="lang-ja" data-lang="ja" lang="ja">
+      <p class="label">日本語 <span class="code">JA</span></p>
+      <h2>今すぐアクセスを停止してください</h2>
+      <p class="message">DG-Probe からのアクセスにより、本サービスに異常な負荷が発生し、正常な利用が妨げられています。すべてのリクエストとスキャンを直ちに停止してください。アクセスを継続した場合、記録のうえ自動的にブロックします。</p>
+      <p class="contact">誤検知と思われる場合は <a href="mailto:iduhih777@outlook.com">iduhih777@outlook.com</a> までご連絡ください。</p>
+    </section>
+
+    <section class="notice" id="lang-ko" data-lang="ko" lang="ko">
+      <p class="label">한국어 <span class="code">KO</span></p>
+      <h2>즉시 접근을 중단하십시오</h2>
+      <p class="message">DG-Probe의 접근으로 인해 이 서비스에 비정상적인 부하가 발생하여 정상적인 이용이 방해받고 있습니다. 모든 요청과 스캔을 즉시 중단하십시오. 계속 접근할 경우 기록 후 자동으로 차단됩니다.</p>
+      <p class="contact">오탐이라고 판단되는 경우 <a href="mailto:iduhih777@outlook.com">iduhih777@outlook.com</a> 으로 연락해 주십시오.</p>
+    </section>
+  </main>
+
+</body>
+</html>

@@ -28,7 +28,15 @@ pnpm dev
 pnpm build
 ```
 
-静态产物输出到 `dist/`，部署到 Netlify。
+静态产物输出到 `dist/`。
+
+## 部署
+
+博客静态站点与 Uptime Kuma 状态反代由单个 Cloudflare Worker 托管：
+
+- **自动部署**：推送到 `main` 后由 `.github/workflows/deploy.yml` 构建并执行 `wrangler deploy`（也可在 GitHub Actions 手动触发）。需在仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。
+- **本地部署**：先 `pnpm exec wrangler login`，再执行 `pnpm worker:deploy`（等价于 `pnpm build && wrangler deploy`）。
+- **配置**：`wrangler.toml` 指定 Worker 入口 `worker/index.js`、静态资源目录 `dist/` 与 `UPTIME_KUMA_ORIGIN`。
 
 ## 许可证
 
