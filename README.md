@@ -1,60 +1,35 @@
-# Chiri 🌸
+# 柠檬味IPW 博客
 
-![screenshot-light](public/screenshots/screenshot-light.png)
-![screenshot-dark](public/screenshots/screenshot-dark.png)
+[柠檬味IPW](https://nipw.cn)（Lemon IPW，[GitHub](https://github.com/nomdn/ipw-cn)）的项目博客，记录分布式站点测试平台的开发进展、版本变更与技术文章。
 
-Chiri is a minimal blog theme built with [Astro](https://astro.build), offering customization options while preserving its clean aesthetic.
+基于 [Astro](https://astro.build) 与 [Chiri](https://github.com/the3ash/astro-chiri) 主题构建。
 
-Check the [demo](https://chiri.the3ash.com/) for more details.
+## 本地开发
 
-## Features
+```bash
+pnpm install
+pnpm dev
+```
 
-- [x] Build with Astro
-- [x] Responsive
-- [x] Light / Dark mode
-- [x] MDX
-- [x] KaTeX
-- [x] Sitemap
-- [x] OpenGraph
-- [x] RSS
+`pnpm dev` 会先刷新链接卡片元数据，再启动开发服务器（默认 `http://localhost:4321`）。
 
-## Getting Started
+## 内容位置
 
-1. [Fork](https://github.com/the3ash/astro-chiri/fork) this repository, or use this template to [create a new repository](https://github.com/new?template_name=astro-chiri&template_owner=the3ash).
+- `src/content/posts/`：博客文章（Markdown / MDX）
+- `src/content/about/about.md`：首页顶部的站点介绍
+- `src/content/posts/_assets/`：文章内引用的图片，以 `./_assets/...` 引用
+- `src/config.ts`：站点信息、Uptime Kuma 状态卡片地址与显示选项
 
-2. Run the following commands:
+新建文章可用 `pnpm new <title>`（标题前加 `_` 表示草稿，不进入列表），或直接把文件放进 `src/content/posts/`。
 
-   ```bash
-   git clone <your-repo-url>
+## 构建
 
-   cd <your-repo-name>
+```bash
+pnpm build
+```
 
-   pnpm install
+静态产物输出到 `dist/`，部署到 Netlify。
 
-   pnpm dev
-   ```
+## 许可证
 
-3. Edit `src/config.ts` and `src/content/about/about.md` to your liking.
-
-4. Use `pnpm new <title>` to create new posts, or add your posts to `src/content/posts`.
-
-5. Build with `pnpm build` and deploy the generated `dist/` directory to any static hosting platform. Link Card metadata is fetched automatically during `pnpm dev` and `pnpm build` and stored in `src/data/link-card-metadata.json` so cards render as static HTML.
-
-&emsp;[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start) [![Deploy to Vercel](https://vercel.com/button)](https://vercel.com/new)
-
-## Commands
-
-- `pnpm new <title>` - Create a new post (use `_title` for drafts)
-- `pnpm update-link-metadata` - Refresh metadata for `::link` cards (use `--force` to re-fetch existing entries)
-- `pnpm update-theme` - Update the theme to the latest version
-
-## References
-
-- https://paco.me/
-- https://benji.org/
-- https://shud.in/
-- https://retypeset.radishzz.cc/
-
-## License
-
-MIT
+[MIT](LICENSE)

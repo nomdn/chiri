@@ -3,11 +3,18 @@ import type { ThemeConfig } from './types'
 export const themeConfig: ThemeConfig = {
   // SITE INFO ///////////////////////////////////////////////////////////////////////////////////////////
   site: {
-    website: 'https://chiri.the3ash.com/', // Site domain
-    title: 'CHIRI', // Site title
-    author: '3ASH', // Author name
-    description: 'Minimal blog built by Astro', // Site description
-    language: 'en-US' // Default language
+    website: 'https://blog.nipw.cn/', // Site domain
+    title: '柠檬味IPW 博客', // Site title
+    author: 'LEMONIPW项目组', // Author name
+    description: '柠檬味IPW（Lemon IPW）项目博客：分布式站点测试平台的开发进展、版本变更与技术文章。', // Site description
+    language: 'zh-CN', // Default language
+    // Public Uptime Kuma status page URL (e.g. 'https://status.example.com/status/default').
+    // Leave empty to hide the status widget.
+    uptimeKumaUrl: 'https://status.wsmdn.top/status/default',
+    // Optional external Cloudflare Worker URL for the status API proxy.
+    // Leave empty when the blog itself is deployed on the unified Cloudflare Worker
+    // (wrangler.toml + worker/index.js), which serves /status-api on the same origin.
+    uptimeKumaWorkerUrl: ''
   },
 
   // GENERAL SETTINGS ////////////////////////////////////////////////////////////////////////////////////

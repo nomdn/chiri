@@ -8,6 +8,15 @@
   to = "/_astro/:splat"
   status = 200
 
+# Live proxy for Uptime Kuma public status API (client-side status card)
+[[redirects]]
+  from = "/status-api/*"
+  to = "https://status.wsmdn.top/api/status-page/:splat"
+  status = 200
+  force = true
+  [redirects.headers]
+    Cache-Control = "no-cache"
+
 # Global headers
 [[headers]]
   for = "/*"

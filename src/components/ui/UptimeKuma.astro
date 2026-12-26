@@ -1,0 +1,382 @@
+---
+interface Props {
+  /** Public Uptime Kuma status page URL, e.g. https://status.example.com/status/default */
+  url: string
+  title?: string
+  /** Deployed Cloudflare Worker URL (worker/status-proxy.js). Optional. */
+  workerUrl?: string
+  /** Client-side refresh interval in seconds (0 disables auto refresh). Default 60. */
+  refreshInterval?: number
+}
+
+function resolveUrls(rawUrl: string, workerUrl?: string) {
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    const slug = segments[0] === 'status' ? segments[1] || 'default' : segments[0] || 'default'
+    const safeSlug = encodeURIComponent(slug)
+
+    let workerBase: string | null = null
+    if (workerUrl) {
+      try {
+        const workerParsed = new URL(workerUrl)
+        if (workerParsed.protocol === 'https:' || workerParsed.protocol === 'http:') {
+          workerBase = workerParsed.origin + workerParsed.pathname.replace(/\/+$/, '')
+        }
+      } catch {
+        workerBase = null
+      }
+    }
+
+    return {
+      pageUrl: new URL(`/status/${slug}`, parsed.origin).toString(),
+      configUrl: workerBase
+        ? `${workerBase}/api/status-page/${safeSlug}`
+        : `/status-api/${safeSlug}`,
+      heartbeatUrl: workerBase
+        ? `${workerBase}/api/status-page/heartbeat/${safeSlug}`
+        : `/status-api/heartbeat/${safeSlug}`
+    }
+  } catch {
+    return null
+  }
+}
+
+const { url, title: titleOverride, workerUrl, refreshInterval = 60 } = Astro.props
+const endpoints = resolveUrls(url, workerUrl)
+---
+
+{endpoints && (
+  <div
+    class="uk-container"
+    data-status="pending"
+    data-uk-title={titleOverride || ''}
+    data-uk-page={endpoints.pageUrl}
+    data-uk-config={endpoints.configUrl}
+    data-uk-heartbeat={endpoints.heartbeatUrl}
+    data-uk-refresh={String(Math.max(0, refreshInterval) * 1000)}
+  >
+    <div class="uk-header">
+      <div class="uk-heading">
+        <span class="uk-dot uk-dot-pending" aria-hidden="true"></span>
+        <span class="uk-title">{titleOverride || 'Status'}</span>
+      </div>
+      <a href={endpoints.pageUrl} class="uk-link" target="_blank" rel="noopener noreferrer">
+        Open status page
+      </a>
+    </div>
+
+    <div class="uk-body">
+      <div class="uk-summary">
+        <strong class="uk-state uk-state-pending">Loading status…</strong>
+      </div>
+    </div>
+  </div>
+)}
+
+<script>
+  const STATUS = { up: 1, down: 2, maintenance: 3 }
+  type MonitorStatus = 'up' | 'down' | 'maintenance' | 'pending'
+
+  function statusOf(heartbeat?: { status: number }): MonitorStatus {
+    if (!heartbeat) return 'pending'
+    if (heartbeat.status === STATUS.up) return 'up'
+    if (heartbeat.status === STATUS.down) return 'down'
+    if (heartbeat.status === STATUS.maintenance) return 'maintenance'
+    return 'pending'
+  }
+
+  async function refresh(root: HTMLElement) {
+    const configUrl = root.dataset.ukConfig
+    const heartbeatUrl = root.dataset.ukHeartbeat
+    if (!configUrl || !heartbeatUrl) return
+
+    try {
+      const [configRes, heartbeatRes] = await Promise.all([
+        fetch(configUrl, { cache: 'no-store' }),
+        fetch(heartbeatUrl, { cache: 'no-store' })
+      ])
+      if (!configRes.ok || !heartbeatRes.ok) throw new Error('Status API request failed')
+
+      const [statusData, heartbeatData] = await Promise.all([configRes.json(), heartbeatRes.json()])
+      const heartbeatList: Record<string, Array<{ status: number }>> = heartbeatData.heartbeatList || {}
+
+      const title = root.dataset.ukTitle || statusData?.config?.title || 'Status'
+      const titleEl = root.querySelector<HTMLElement>('.uk-title')
+      if (titleEl) titleEl.textContent = title
+
+      const groups: Array<{ name: string; upCount: number; total: number; worst: MonitorStatus }> = []
+      const latest: MonitorStatus[] = []
+
+      for (const group of statusData?.publicGroupList || []) {
+        let upCount = 0
+        let worst: MonitorStatus = 'up'
+        const monitors = group.monitorList || []
+
+        for (const monitor of monitors) {
+          const list = heartbeatList[String(monitor.id)] || []
+          const status = statusOf(list[list.length - 1])
+          latest.push(status)
+          if (status === 'up') upCount++
+          if (status === 'down' || (status === 'maintenance' && worst !== 'down')) worst = status
+        }
+
+        groups.push({ name: group.name, upCount, total: monitors.length, worst })
+      }
+
+      const downCount = latest.filter((s) => s === 'down').length
+      const maintenanceCount = latest.filter((s) => s === 'maintenance').length
+      let overall: MonitorStatus = 'pending'
+      let overallLabel = 'Status unavailable'
+
+      if (downCount > 0) {
+        overall = 'down'
+        overallLabel = downCount === latest.length ? 'Major Outage' : 'Partial Outage'
+      } else if (maintenanceCount > 0) {
+        overall = 'maintenance'
+        overallLabel = 'Under Maintenance'
+      } else if (latest.length > 0) {
+        overall = 'up'
+        overallLabel = 'All Systems Operational'
+      }
+
+      root.dataset.status = overall
+      root.classList.remove('uk-unavailable')
+
+      const dot = root.querySelector<HTMLElement>('.uk-heading .uk-dot')
+      if (dot) dot.className = `uk-dot uk-dot-${overall}`
+
+      const summary = root.querySelector<HTMLElement>('.uk-summary')
+      if (summary) {
+        summary.replaceChildren()
+        const state = document.createElement('strong')
+        state.className = `uk-state uk-state-${overall}`
+        state.textContent = overallLabel
+        summary.append(state)
+
+        const time = document.createElement('span')
+        time.className = 'uk-time'
+        time.textContent = `Updated ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`
+        summary.append(time)
+      }
+
+      let listEl = root.querySelector<HTMLUListElement>('.uk-groups')
+      if (!listEl) {
+        listEl = document.createElement('ul')
+        listEl.className = 'uk-groups'
+        root.querySelector('.uk-body')?.append(listEl)
+      }
+      listEl.replaceChildren()
+      for (const group of groups) {
+        const li = document.createElement('li')
+        li.className = 'uk-group'
+
+        const groupDot = document.createElement('span')
+        groupDot.className = `uk-dot uk-dot-${group.worst}`
+        groupDot.setAttribute('aria-hidden', 'true')
+
+        const name = document.createElement('span')
+        name.className = 'uk-group-name'
+        name.textContent = group.name
+
+        const count = document.createElement('span')
+        count.className = 'uk-group-count'
+        count.textContent = `${group.upCount}/${group.total}`
+
+        li.append(groupDot, name, count)
+        listEl.append(li)
+      }
+    } catch {
+      root.dataset.status = 'pending'
+      root.classList.add('uk-unavailable')
+      const dot = root.querySelector<HTMLElement>('.uk-heading .uk-dot')
+      if (dot) dot.className = 'uk-dot uk-dot-pending'
+      const summary = root.querySelector<HTMLElement>('.uk-summary')
+      if (summary) {
+        summary.replaceChildren()
+        const state = document.createElement('strong')
+        state.className = 'uk-state uk-state-pending'
+        state.textContent = 'Status temporarily unavailable — see status page'
+        summary.append(state)
+      }
+    }
+  }
+
+  const bound = new WeakSet<Element>()
+  const timers = new Map<Element, number>()
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('.uk-container[data-uk-config]').forEach((root) => {
+      if (bound.has(root)) return
+      bound.add(root)
+      refresh(root)
+
+      const interval = Number(root.dataset.ukRefresh || 60000)
+      if (interval > 0) {
+        timers.set(root, window.setInterval(() => {
+          if (!document.hidden) refresh(root)
+        }, interval))
+      }
+    })
+  }
+
+  document.addEventListener('astro:page-load', init)
+  document.addEventListener('astro:before-swap', () => {
+    for (const timer of timers.values()) window.clearInterval(timer)
+    timers.clear()
+  })
+  if (document.readyState !== 'loading') init()
+  else document.addEventListener('DOMContentLoaded', init)
+</script>
+
+<style is:inline>
+  .uk-container {
+    --uk-up: #2e9e5b;
+    --uk-down: #d93025;
+    --uk-maintenance: #c77800;
+    --uk-pending: #9ca3af;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--astro-code-background);
+    margin: 2rem 0 0;
+    overflow: hidden;
+  }
+
+  html.dark .uk-container {
+    --uk-up: #4ade80;
+    --uk-down: #f87171;
+    --uk-maintenance: #fbbf24;
+    --uk-pending: #9ca3af;
+  }
+
+  .uk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .uk-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .uk-title {
+    font-size: var(--font-size-s);
+    font-weight: var(--font-weight-regular);
+    color: var(--text-primary);
+  }
+
+  .uk-link {
+    font-size: var(--font-size-s);
+    font-weight: var(--font-weight-light);
+    color: var(--text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease-out;
+  }
+
+  .uk-link:hover {
+    color: var(--text-primary);
+  }
+
+  .uk-body {
+    padding: 0.75rem 1rem 0.9rem;
+  }
+
+  .uk-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .uk-state {
+    font-size: var(--font-size-m);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .uk-state-up {
+    color: var(--uk-up);
+  }
+
+  .uk-state-down {
+    color: var(--uk-down);
+  }
+
+  .uk-state-maintenance {
+    color: var(--uk-maintenance);
+  }
+
+  .uk-state-pending {
+    color: var(--text-secondary);
+  }
+
+  .uk-time {
+    font-size: var(--font-size-s);
+    font-weight: var(--font-weight-light);
+    color: var(--text-secondary);
+  }
+
+  .uk-groups {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .uk-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--font-size-s);
+    color: var(--text-primary);
+  }
+
+  .uk-group-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.75;
+  }
+
+  .uk-group-count {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .uk-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+
+  .uk-dot-up {
+    background: var(--uk-up);
+  }
+
+  .uk-dot-down {
+    background: var(--uk-down);
+  }
+
+  .uk-dot-maintenance {
+    background: var(--uk-maintenance);
+  }
+
+  .uk-dot-pending {
+    background: var(--uk-pending);
+  }
+</style>

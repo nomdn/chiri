@@ -8,6 +8,8 @@ export interface SiteInfo {
   author: string
   description: string
   language: string
+  uptimeKumaUrl?: string
+  uptimeKumaWorkerUrl?: string
 }
 
 // General settings configuration type

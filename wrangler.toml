@@ -1,0 +1,15 @@
+name = "chiri-blog"
+main = "worker/index.js"
+compatibility_date = "2026-12-26"
+
+# Serve the built Astro site (dist/) and this Worker from a single deployment.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# Only these paths run the Worker first; all other requests are served directly
+# from static assets without invoking Worker JavaScript.
+run_worker_first = ["/status-api/*", "/api/status-page/*"]
+
+[vars]
+UPTIME_KUMA_ORIGIN = "https://status.wsmdn.top"

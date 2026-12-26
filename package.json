@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "new": "tsx scripts/new-post.ts",
     "update-link-metadata": "tsx scripts/update-link-metadata.ts",
-    "update-theme": "tsx scripts/update-theme.ts"
+    "update-theme": "tsx scripts/update-theme.ts",
+    "worker:dev": "wrangler dev",
+    "worker:deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/mdx": "^6.0.3",
@@ -54,6 +56,7 @@
     "prettier-plugin-astro": "^1.1.2",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "wrangler": "^4.177.0"
   }
 }

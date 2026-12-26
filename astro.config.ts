@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap'
 import remarkMath from 'remark-math'
 import remarkDirective from 'remark-directive'
 import rehypeKatex from 'rehype-katex'
+import remarkRestoreTimeDirective from './src/plugins/remark-restore-time-directive.mjs'
 import remarkEmbeddedMedia from './src/plugins/remark-embedded-media.mjs'
 import remarkContentFeatures from './src/plugins/remark-content-features.mjs'
 import remarkReadingTime from './src/plugins/remark-reading-time.mjs'
@@ -31,6 +32,7 @@ export default defineConfig({
     remarkPlugins: [
       remarkMath,
       remarkDirective,
+      remarkRestoreTimeDirective,
       remarkEmbeddedMedia,
       remarkContentFeatures,
       remarkReadingTime,
@@ -43,6 +45,16 @@ export default defineConfig({
     resolve: {
       alias: {
         '@': path.resolve('./src')
+      }
+    },
+    // Dev proxy for the live Uptime Kuma status card (mirrors netlify.toml redirect).
+    server: {
+      proxy: {
+        '/status-api': {
+          target: 'https://status.wsmdn.top',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/status-api/, '/api/status-page')
+        }
       }
     }
   },

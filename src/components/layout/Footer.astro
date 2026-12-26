@@ -1,7 +1,15 @@
 ---
 import { themeConfig } from '@/config'
+import UptimeKuma from '@/components/ui/UptimeKuma.astro'
 const today = new Date()
 ---
+
+{themeConfig.site.uptimeKumaUrl && (
+  <UptimeKuma
+    url={themeConfig.site.uptimeKumaUrl}
+    workerUrl={themeConfig.site.uptimeKumaWorkerUrl}
+  />
+)}
 
 <footer>
   <div class="footer-content">
