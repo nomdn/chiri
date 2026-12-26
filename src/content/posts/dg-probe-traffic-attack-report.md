@@ -1,8 +1,7 @@
 ---
-title: 'DG-Probe 流量攻击事件报告'
-pubDate: '2026-12-26'
+title: DG-Probe 流量攻击事件报告
+pubDate: 2026-12-26
 ---
-
 ## 摘要
 
 - **事件**：针对 getip / edgeone-getip 服务的持续性高频流量攻击，请求 UA 固定为 `Mozilla/5.0 (compatible; DG-Probe/1.0)`
@@ -55,64 +54,17 @@ Workers 里 lemon-getip 的指标能对应上：12-17 00:00 到 12-19 00:00（GM
 
 ### 12-21 至 12-26 15:10：自建源站承接，但这段没有访问日志
 
-切回自建服务器后，请求走 EdgeOne → aaWAF → getip。由于早期 go-getip 没有保留访问日志，12-21 到 12-26 15:10 之间没有逐请求记录，无法还原这一阶段被打了多少次、来自哪些 IP、拦截是否生效。这段将近五天的数据缺口，是这次复盘最大的遗憾。
+切回自建服务器后，请求走 EdgeOne →  getip。由于早期 go-getip 没有保留访问日志，12-21 到 12-26 15:10 之间没有逐请求记录，但从CDN流量分析，这个时间段DG PROBE仍保持攻击
 
 ### 12-26 15:10:53–17:15:04：第一波，154,839 次请求全部返回 200
 
+- 12–26 13:00左右，于服务器部署WAF系统，并在15:10将edgeone回源目标设定为WAF，期间造成了另一项服务中断，详见 EdgeOne 回源真实 IP 透传故障报告
 - 从 15:10:53 第一条请求起，DG-Probe 就以很稳定的节奏打 `GET /`：第一个 10 分钟窗口（15:10–15:20，少算 53 秒）记了 11,248 次，之后每个 10 分钟都保持在 11,780–12,866 次。
 - 这 2 小时 4 分钟里一共 154,839 次请求，**全部返回 200**，平均 20.8 次/秒（约 1,247 次/分钟），没有触发任何拦截、限速或人机验证。
 - 60 个来源 IP 中的前 10 名都在 15:10:53–15:11:04 之间开始发请求——第一批流量就是由多个地址同时打进来的，不是单 IP 起步后扩散。
 - 请求全部是 `GET /`（全程只有 1 次 `/favicon.ico`），UA 全部是 `Mozilla/5.0 (compatible; DG-Probe/1.0)`。
 
-<svg viewBox="0 0 520 300" role="img" aria-label="请求量前 10 的攻击来源 IP 横向柱状图" style="width:100%;height:auto;display:block;overflow:visible">
-<line x1="255.8" y1="14" x2="255.8" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="255.8" y="282" text-anchor="middle" style="font-size:10px;fill:currentColor;opacity:0.5">5,000</text>
-<line x1="333.5" y1="14" x2="333.5" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="333.5" y="282" text-anchor="middle" style="font-size:10px;fill:currentColor;opacity:0.5">10,000</text>
-<line x1="411.3" y1="14" x2="411.3" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="411.3" y="282" text-anchor="middle" style="font-size:10px;fill:currentColor;opacity:0.5">15,000</text>
-<text x="178" y="282" text-anchor="middle" style="font-size:10px;fill:currentColor;opacity:0.5">0</text>
-<text x="6" y="27" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.138.127.161</text>
-<text x="126" y="27" style="font-size:10.5px;fill:currentColor;opacity:0.55">深圳·广东</text>
-<rect x="178" y="17" width="256.0" height="14" rx="3" fill="#3b82f6"/>
-<text x="439.0" y="28" style="font-size:10.5px;fill:currentColor;opacity:0.75">16,461</text>
-<text x="6" y="53" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.139.205.200</text>
-<text x="126" y="53" style="font-size:10.5px;fill:currentColor;opacity:0.55">成都·四川</text>
-<rect x="178" y="43" width="255.3" height="14" rx="3" fill="#3b82f6"/>
-<text x="438.3" y="54" style="font-size:10.5px;fill:currentColor;opacity:0.75">16,417</text>
-<text x="6" y="79" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.134.73.253</text>
-<text x="126" y="79" style="font-size:10.5px;fill:currentColor;opacity:0.55">兰州·甘肃</text>
-<rect x="178" y="69" width="218.7" height="14" rx="3" fill="#3b82f6"/>
-<text x="401.7" y="80" style="font-size:10.5px;fill:currentColor;opacity:0.75">14,065</text>
-<text x="6" y="105" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.137.48.30</text>
-<text x="126" y="105" style="font-size:10.5px;fill:currentColor;opacity:0.55">长春·吉林</text>
-<rect x="178" y="95" width="218.6" height="14" rx="3" fill="#3b82f6"/>
-<text x="401.6" y="106" style="font-size:10.5px;fill:currentColor;opacity:0.75">14,056</text>
-<text x="6" y="131" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.213.162.44</text>
-<text x="126" y="131" style="font-size:10.5px;fill:currentColor;opacity:0.55">苏州·江苏</text>
-<rect x="178" y="121" width="205.6" height="14" rx="3" fill="#3b82f6"/>
-<text x="388.6" y="132" style="font-size:10.5px;fill:currentColor;opacity:0.75">13,220</text>
-<text x="6" y="157" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.140.126.159</text>
-<text x="126" y="157" style="font-size:10.5px;fill:currentColor;opacity:0.55">杭州·浙江</text>
-<rect x="178" y="147" width="200.6" height="14" rx="3" fill="#3b82f6"/>
-<text x="383.6" y="158" style="font-size:10.5px;fill:currentColor;opacity:0.75">12,896</text>
-<text x="6" y="183" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.140.243.181</text>
-<text x="126" y="183" style="font-size:10.5px;fill:currentColor;opacity:0.55">北京·北京</text>
-<rect x="178" y="173" width="199.9" height="14" rx="3" fill="#3b82f6"/>
-<text x="382.9" y="184" style="font-size:10.5px;fill:currentColor;opacity:0.75">12,851</text>
-<text x="6" y="209" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.137.50.89</text>
-<text x="126" y="209" style="font-size:10.5px;fill:currentColor;opacity:0.55">兰州·甘肃</text>
-<rect x="178" y="199" width="194.9" height="14" rx="3" fill="#3b82f6"/>
-<text x="377.9" y="210" style="font-size:10.5px;fill:currentColor;opacity:0.75">12,535</text>
-<text x="6" y="235" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.213.210.56</text>
-<text x="126" y="235" style="font-size:10.5px;fill:currentColor;opacity:0.55">苏州·江苏</text>
-<rect x="178" y="225" width="174.9" height="14" rx="3" fill="#3b82f6"/>
-<text x="357.9" y="236" style="font-size:10.5px;fill:currentColor;opacity:0.75">11,245</text>
-<text x="6" y="261" style="font-size:11.5px;fill:currentColor;font-family:var(--mono)">36.140.166.61</text>
-<text x="126" y="261" style="font-size:10.5px;fill:currentColor;opacity:0.55">北京·北京</text>
-<rect x="178" y="251" width="173.7" height="14" rx="3" fill="#3b82f6"/>
-<text x="356.7" y="262" style="font-size:10.5px;fill:currentColor;opacity:0.75">11,172</text>
-</svg>
+<svg viewBox="0 0 520 300" role="img" aria-label="请求量前 10 的攻击来源 IP 横向柱状图"><line x1="255.8" y1="14" x2="255.8" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"></line><text x="255.8" y="282" text-anchor="middle">5,000</text><line x1="333.5" y1="14" x2="333.5" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"></line><text x="333.5" y="282" text-anchor="middle">10,000</text><line x1="411.3" y1="14" x2="411.3" y2="266" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 4"></line><text x="411.3" y="282" text-anchor="middle">15,000</text><text x="178" y="282" text-anchor="middle">0</text><text x="6" y="27">36.138.127.161</text><text x="126" y="27">深圳·广东</text><rect x="178" y="17" width="256.0" height="14" rx="3" fill="#3b82f6"></rect><text x="439.0" y="28">16,461</text><text x="6" y="53">36.139.205.200</text><text x="126" y="53">成都·四川</text><rect x="178" y="43" width="255.3" height="14" rx="3" fill="#3b82f6"></rect><text x="438.3" y="54">16,417</text><text x="6" y="79">36.134.73.253</text><text x="126" y="79">兰州·甘肃</text><rect x="178" y="69" width="218.7" height="14" rx="3" fill="#3b82f6"></rect><text x="401.7" y="80">14,065</text><text x="6" y="105">36.137.48.30</text><text x="126" y="105">长春·吉林</text><rect x="178" y="95" width="218.6" height="14" rx="3" fill="#3b82f6"></rect><text x="401.6" y="106">14,056</text><text x="6" y="131">36.213.162.44</text><text x="126" y="131">苏州·江苏</text><rect x="178" y="121" width="205.6" height="14" rx="3" fill="#3b82f6"></rect><text x="388.6" y="132">13,220</text><text x="6" y="157">36.140.126.159</text><text x="126" y="157">杭州·浙江</text><rect x="178" y="147" width="200.6" height="14" rx="3" fill="#3b82f6"></rect><text x="383.6" y="158">12,896</text><text x="6" y="183">36.140.243.181</text><text x="126" y="183">北京·北京</text><rect x="178" y="173" width="199.9" height="14" rx="3" fill="#3b82f6"></rect><text x="382.9" y="184">12,851</text><text x="6" y="209">36.137.50.89</text><text x="126" y="209">兰州·甘肃</text><rect x="178" y="199" width="194.9" height="14" rx="3" fill="#3b82f6"></rect><text x="377.9" y="210">12,535</text><text x="6" y="235">36.213.210.56</text><text x="126" y="235">苏州·江苏</text><rect x="178" y="225" width="174.9" height="14" rx="3" fill="#3b82f6"></rect><text x="357.9" y="236">11,245</text><text x="6" y="261">36.140.166.61</text><text x="126" y="261">北京·北京</text><rect x="178" y="251" width="173.7" height="14" rx="3" fill="#3b82f6"></rect><text x="356.7" y="262">11,172</text></svg>
 
 图 2：可归因到具体 IP 的 323,222 次请求中，前 10 个来源 IP 合计 134,918 次（41.7%）；城市/省份取自 aaWAF 封禁表。
 
@@ -131,86 +83,24 @@ Workers 里 lemon-getip 的指标能对应上：12-17 00:00 到 12-19 00:00（GM
 ### 12-26 18:33:52–19:35:06：UA 规则生效，状态码从 200 变成 444/403，速率却没变
 
 - 18:33:52 在 aaWAF 新增自定义规则，UA 匹配 `DG-Probe` 的请求直接拒绝。18:33:53 起出现 403 与 444；403 集中到 18:56:05 结束（共 1,667 次），之后全部为 444。
-- 从规则生效到 19:35:06 日志结束，这一段共 72,954 次请求：444 71,284 次（97.7%）、403 1,667 次、200 仅 3 次。封禁表同时在 18:34:02–18:55:50 写入 133 条 `inc` 记录，风险类型为「自定义拦截: [DG-Probe]」，单次封禁 600 秒。
+- 从规则生效到 19:35:06 日志结束，这一段共 72,954 次请求：444 71,284 次（97.7%）、403 1,667 次、200 仅 3 次。封禁表同时在 18:34:02–18:55:50 写入 133 条 `inc` 记录，风险类型为「自定义拦截: \[DG-Probe\]」，单次封禁 600 秒。
 - 但速率几乎没降：这一段平均 19.9 次/秒（1,191 次/分钟），每 10 分钟仍在 11,418–12,670 次之间；与规则生效前的 20.8 次/秒只差约 4%。峰值反而出现在这一段：19:01 达到 1,511 次/分钟，18:34:07 达到 137 次/秒。
 - 这组数据印证了前面的判断：在源站 WAF 上拦，只是让应用层不再处理请求；请求和连接仍然到源站，速率没有实质变化。
 
-堡塔云WAF 控制台侧的统计与源站逐请求日志口径不同，但指向同一批流量：拦截记录里的「恶意请求」共 1,541 条，其中 1,534 条（99.55%）攻击类型都是「自定义拦截:[DG-Probe]」，URI 均为 `/`；规则命中记录 3,004 条，命中的主要是「自定义拦截---匹配到规则名称[DG-Probe]」。控制台当日总请求约 33 万次，绝大多数也是这批 DG-Probe 请求。源站日志里的 7 万余次 444 是逐请求计数，控制台的 1,541 是拦截记录条数，两者不是同一个口径。
+堡塔云WAF 控制台侧的统计与源站逐请求日志口径不同，但指向同一批流量：拦截记录里的「恶意请求」共 1,541 条，其中 1,534 条（99.55%）攻击类型都是「自定义拦截:\[DG-Probe\]」，URI 均为 `/`；规则命中记录 3,004 条，命中的主要是「自定义拦截---匹配到规则名称\[DG-Probe\]」。控制台当日总请求约 33 万次，绝大多数也是这批 DG-Probe 请求。源站日志里的 7 万余次 444 是逐请求计数，控制台的 1,541 是拦截记录条数，两者不是同一个口径。
 
 ![堡塔云WAF 防护大屏（12-26 21 点 51 分截图）：今日请求数 333,687、恶意请求数 1,541；自定义拦截 1,534 次占 99.55%，来源集中在中国（57 个 IP）](./_assets/dg-probe-waf-dashboard.jpg)
 
 ![堡塔云WAF 拦截记录（1,541 条）：可见记录的攻击类型均为自定义拦截 DG-Probe，URI 均为 `/`，域名 4.wsmdn.top](./_assets/dg-probe-waf-blocks.jpg)
 
-![堡塔云WAF 规则命中记录（3,004 条）：大量命中「自定义拦截---匹配到规则名称[DG-Probe]」，时间集中在 19 点 34 分至 19 点 35 分](./_assets/dg-probe-waf-hits.jpg)
+![堡塔云WAF 规则命中记录（3,004 条）：大量命中「自定义拦截---匹配到规则名称\[DG-Probe\]」，时间集中在 19 点 34 分至 19 点 35 分](./_assets/dg-probe-waf-hits.jpg)
 
 ### 12-26 19:35:06 之后：源站日志归零
 
 - 19:35:06 是源站日志里最后一条 DG-Probe 请求，最后一个 10 分钟窗口（19:30–19:35）只有 5,765 次。
 - 之后在 CDN 侧用自定义规则拦截全部 DG-Probe 流量，源站带宽和连接压力解除。攻击流量本身没有停，只是源站不再收到。
 
-<svg viewBox="0 0 520 288" role="img" aria-label="12-26 每 10 分钟 DG-Probe 请求量与响应状态堆叠柱状图" style="width:100%;height:auto;display:block;overflow:visible">
-<line x1="46" y1="196.6" x2="508" y2="196.6" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="40" y="200.1" text-anchor="end" style="font-size:10.5px;fill:currentColor;opacity:0.6">4,000</text>
-<line x1="46" y1="149.1" x2="508" y2="149.1" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="40" y="152.6" text-anchor="end" style="font-size:10.5px;fill:currentColor;opacity:0.6">8,000</text>
-<line x1="46" y1="101.7" x2="508" y2="101.7" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"/>
-<text x="40" y="105.2" text-anchor="end" style="font-size:10.5px;fill:currentColor;opacity:0.6">12,000</text>
-<text x="40" y="247.5" text-anchor="end" style="font-size:10.5px;fill:currentColor;opacity:0.6">0</text>
-<line x1="46" y1="244" x2="508" y2="244" stroke="rgba(148,163,184,0.6)" stroke-width="1"/>
-<rect x="48.0" y="110.6" width="13.1" height="133.4" fill="#3b82f6"/>
-<rect x="65.1" y="96.9" width="13.1" height="147.1" fill="#3b82f6"/>
-<rect x="82.2" y="97.1" width="13.1" height="146.9" fill="#3b82f6"/>
-<rect x="99.3" y="96.9" width="13.1" height="147.1" fill="#3b82f6"/>
-<rect x="116.4" y="96.9" width="13.1" height="147.1" fill="#3b82f6"/>
-<rect x="133.6" y="104.3" width="13.1" height="139.7" fill="#3b82f6"/>
-<rect x="150.7" y="99.7" width="13.1" height="144.3" fill="#3b82f6"/>
-<rect x="167.8" y="94.9" width="13.1" height="149.1" fill="#3b82f6"/>
-<rect x="184.9" y="93.2" width="13.1" height="150.8" fill="#3b82f6"/>
-<rect x="202.0" y="93.5" width="13.1" height="150.5" fill="#3b82f6"/>
-<rect x="219.1" y="92.9" width="13.1" height="151.1" fill="#3b82f6"/>
-<rect x="236.2" y="92.6" width="13.1" height="151.4" fill="#3b82f6"/>
-<rect x="253.3" y="93.3" width="13.1" height="150.7" fill="#3b82f6"/>
-<rect x="253.3" y="91.4" width="13.1" height="1.9" fill="#ef4444"/>
-<rect x="270.4" y="94.6" width="13.1" height="149.4" fill="#3b82f6"/>
-<rect x="287.6" y="94.8" width="13.1" height="149.2" fill="#3b82f6"/>
-<rect x="304.7" y="93.3" width="13.1" height="150.7" fill="#3b82f6"/>
-<rect x="321.8" y="93.2" width="13.1" height="150.8" fill="#3b82f6"/>
-<rect x="338.9" y="97.3" width="13.1" height="146.7" fill="#3b82f6"/>
-<rect x="356.0" y="103.9" width="13.1" height="140.1" fill="#3b82f6"/>
-<rect x="373.1" y="108.6" width="13.1" height="135.4" fill="#3b82f6"/>
-<rect x="390.2" y="191.2" width="13.1" height="52.8" fill="#3b82f6"/>
-<rect x="390.2" y="112.2" width="13.1" height="78.9" fill="#ef4444"/>
-<rect x="390.2" y="104.8" width="13.1" height="7.5" fill="#f59e0b"/>
-<rect x="407.3" y="110.4" width="13.1" height="133.6" fill="#ef4444"/>
-<rect x="407.3" y="103.3" width="13.1" height="7.1" fill="#f59e0b"/>
-<rect x="424.4" y="108.3" width="13.1" height="135.7" fill="#ef4444"/>
-<rect x="424.4" y="103.1" width="13.1" height="5.2" fill="#f59e0b"/>
-<rect x="441.6" y="93.8" width="13.1" height="150.2" fill="#ef4444"/>
-<rect x="458.7" y="103.9" width="13.1" height="140.1" fill="#ef4444"/>
-<rect x="475.8" y="105.7" width="13.1" height="138.3" fill="#ef4444"/>
-<rect x="492.9" y="175.6" width="13.1" height="68.4" fill="#ef4444"/>
-<text x="88.8" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">15:30</text>
-<text x="140.1" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">16:00</text>
-<text x="191.4" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">16:30</text>
-<text x="242.8" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">17:00</text>
-<text x="294.1" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">17:30</text>
-<text x="345.4" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">18:00</text>
-<text x="396.8" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">18:30</text>
-<text x="448.1" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">19:00</text>
-<text x="499.4" y="261" text-anchor="middle" style="font-size:10.5px;fill:currentColor;opacity:0.55">19:30</text>
-<line x1="259.9" y1="76" x2="259.9" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="259.9" y="69" text-anchor="middle" style="font-size:11px;fill:currentColor;opacity:0.82">17:15 CC 误封</text>
-<line x1="393.4" y1="76" x2="393.4" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="393.4" y="69" text-anchor="middle" style="font-size:11px;fill:currentColor;opacity:0.82">18:33 UA 规则</text>
-<line x1="499.4" y1="76" x2="499.4" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="501.4" y="69" text-anchor="end" style="font-size:11px;fill:currentColor;opacity:0.82">19:35 CDN</text>
-<rect x="46" y="12" width="9" height="9" rx="2" fill="#3b82f6"/>
-<text x="60" y="20.5" style="font-size:11px;fill:currentColor;opacity:0.78">200 正常放行</text>
-<rect x="164" y="12" width="9" height="9" rx="2" fill="#ef4444"/>
-<text x="178" y="20.5" style="font-size:11px;fill:currentColor;opacity:0.78">444 WAF 断开</text>
-<rect x="282" y="12" width="9" height="9" rx="2" fill="#f59e0b"/>
-<text x="296" y="20.5" style="font-size:11px;fill:currentColor;opacity:0.78">403 集中拒绝</text>
-</svg>
+<svg viewBox="0 0 520 288" role="img" aria-label="12-26 每 10 分钟 DG-Probe 请求量与响应状态堆叠柱状图"><line x1="46" y1="196.6" x2="508" y2="196.6" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"></line><text x="40" y="200.1" text-anchor="end">4,000</text><line x1="46" y1="149.1" x2="508" y2="149.1" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"></line><text x="40" y="152.6" text-anchor="end">8,000</text><line x1="46" y1="101.7" x2="508" y2="101.7" stroke="rgba(148,163,184,0.35)" stroke-width="1" stroke-dasharray="3 4"></line><text x="40" y="105.2" text-anchor="end">12,000</text><text x="40" y="247.5" text-anchor="end">0</text><line x1="46" y1="244" x2="508" y2="244" stroke="rgba(148,163,184,0.6)" stroke-width="1"></line><rect x="48.0" y="110.6" width="13.1" height="133.4" fill="#3b82f6"></rect><rect x="65.1" y="96.9" width="13.1" height="147.1" fill="#3b82f6"></rect><rect x="82.2" y="97.1" width="13.1" height="146.9" fill="#3b82f6"></rect><rect x="99.3" y="96.9" width="13.1" height="147.1" fill="#3b82f6"></rect><rect x="116.4" y="96.9" width="13.1" height="147.1" fill="#3b82f6"></rect><rect x="133.6" y="104.3" width="13.1" height="139.7" fill="#3b82f6"></rect><rect x="150.7" y="99.7" width="13.1" height="144.3" fill="#3b82f6"></rect><rect x="167.8" y="94.9" width="13.1" height="149.1" fill="#3b82f6"></rect><rect x="184.9" y="93.2" width="13.1" height="150.8" fill="#3b82f6"></rect><rect x="202.0" y="93.5" width="13.1" height="150.5" fill="#3b82f6"></rect><rect x="219.1" y="92.9" width="13.1" height="151.1" fill="#3b82f6"></rect><rect x="236.2" y="92.6" width="13.1" height="151.4" fill="#3b82f6"></rect><rect x="253.3" y="93.3" width="13.1" height="150.7" fill="#3b82f6"></rect><rect x="253.3" y="91.4" width="13.1" height="1.9" fill="#ef4444"></rect><rect x="270.4" y="94.6" width="13.1" height="149.4" fill="#3b82f6"></rect><rect x="287.6" y="94.8" width="13.1" height="149.2" fill="#3b82f6"></rect><rect x="304.7" y="93.3" width="13.1" height="150.7" fill="#3b82f6"></rect><rect x="321.8" y="93.2" width="13.1" height="150.8" fill="#3b82f6"></rect><rect x="338.9" y="97.3" width="13.1" height="146.7" fill="#3b82f6"></rect><rect x="356.0" y="103.9" width="13.1" height="140.1" fill="#3b82f6"></rect><rect x="373.1" y="108.6" width="13.1" height="135.4" fill="#3b82f6"></rect><rect x="390.2" y="191.2" width="13.1" height="52.8" fill="#3b82f6"></rect><rect x="390.2" y="112.2" width="13.1" height="78.9" fill="#ef4444"></rect><rect x="390.2" y="104.8" width="13.1" height="7.5" fill="#f59e0b"></rect><rect x="407.3" y="110.4" width="13.1" height="133.6" fill="#ef4444"></rect><rect x="407.3" y="103.3" width="13.1" height="7.1" fill="#f59e0b"></rect><rect x="424.4" y="108.3" width="13.1" height="135.7" fill="#ef4444"></rect><rect x="424.4" y="103.1" width="13.1" height="5.2" fill="#f59e0b"></rect><rect x="441.6" y="93.8" width="13.1" height="150.2" fill="#ef4444"></rect><rect x="458.7" y="103.9" width="13.1" height="140.1" fill="#ef4444"></rect><rect x="475.8" y="105.7" width="13.1" height="138.3" fill="#ef4444"></rect><rect x="492.9" y="175.6" width="13.1" height="68.4" fill="#ef4444"></rect><text x="88.8" y="261" text-anchor="middle">15:30</text><text x="140.1" y="261" text-anchor="middle">16:00</text><text x="191.4" y="261" text-anchor="middle">16:30</text><text x="242.8" y="261" text-anchor="middle">17:00</text><text x="294.1" y="261" text-anchor="middle">17:30</text><text x="345.4" y="261" text-anchor="middle">18:00</text><text x="396.8" y="261" text-anchor="middle">18:30</text><text x="448.1" y="261" text-anchor="middle">19:00</text><text x="499.4" y="261" text-anchor="middle">19:30</text><line x1="259.9" y1="76" x2="259.9" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"></line><text x="259.9" y="69" text-anchor="middle">17:15 CC 误封</text><line x1="393.4" y1="76" x2="393.4" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"></line><text x="393.4" y="69" text-anchor="middle">18:33 UA 规则</text><line x1="499.4" y1="76" x2="499.4" y2="244" stroke="rgba(100,116,139,0.55)" stroke-width="1" stroke-dasharray="4 3"></line><text x="501.4" y="69" text-anchor="end">19:35 CDN</text><rect x="46" y="12" width="9" height="9" rx="2" fill="#3b82f6"></rect><text x="60" y="20.5">200 正常放行</text><rect x="164" y="12" width="9" height="9" rx="2" fill="#ef4444"></rect><text x="178" y="20.5">444 WAF 断开</text><rect x="282" y="12" width="9" height="9" rx="2" fill="#f59e0b"></rect><text x="296" y="20.5">403 集中拒绝</text></svg>
 
 图 1：12-26 15:10–19:40 每 10 分钟 DG-Probe 请求量（堆叠柱），蓝 200、红 444、琥珀 403。虚线分别标出 17:15 智能 CC 误封回源节点（仅 157 次）、18:33:52 UA 规则生效、19:35 CDN 侧拦截。最直观的一点是：规则生效前后柱高几乎相同，只是从整根蓝色变成了整根红色。
 
@@ -226,71 +116,9 @@ Workers 里 lemon-getip 的指标能对应上：12-17 00:00 到 12-19 00:00（GM
 - **单 IP 规模**：请求最多的是 36.138.127.161（深圳，16,461 次）和 36.139.205.200（成都，16,417 次），各自约占可归因请求的 5.1%。
 - **行为一致**：全部只打 `GET /`、同一个 UA，单 IP 从头打到尾；被封禁的 IP 几乎都出现过 403（多数在 20–30 次），与 18:33–18:56 403 集中出现的时间吻合。
 
-<details style="margin:1.25em 0 2em">
-<summary style="font-size:13px;cursor:pointer;color:var(--text-secondary)">展开完整 60 个来源 IP 与请求数</summary>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:2px 12px;margin-top:0.9em">
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.127.161</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 深圳/广东 · 16,461 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.205.200</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 16,417 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.73.253</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 兰州/甘肃 · 14,065 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.137.48.30</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 长春/吉林 · 14,056 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.162.44</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 13,220 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.126.159</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 杭州/浙江 · 12,896 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.243.181</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 12,851 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.137.50.89</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 兰州/甘肃 · 12,535 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.210.56</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 11,245 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.166.61</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 11,172 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.248.173</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 11,123 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.218.131</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 10,257 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.133.98.254</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 西安/陕西 · 10,161 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.214.221</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 10,054 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.212.205</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 9,979 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.196.231</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 8,603 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.133.103.162</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 西安/陕西 · 8,175 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.195.73</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 7,748 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.148.4.40</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 长沙/湖南 · 7,133 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.231.63</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 6,622 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.137.20.130</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 昆明/云南 · 6,424 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.137.20.228</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 昆明/云南 · 6,060 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.133.16.135</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 长沙/湖南 · 5,965 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.164.3.138</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 5,891 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.231.236</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 5,297 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.80.209</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 南昌/江西 · 5,156 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.205.212</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 5,054 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.110.125</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 4,652 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.76.179</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 太原/山西 · 4,425 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.214.209</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 4,373 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.133.103.99</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 西安/陕西 · 3,773 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.150.37</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 3,418 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.164.189</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 2,845 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.26.203</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 深圳/广东 · 2,836 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.204.219</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 2,606 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">112.33.24.106</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 广州/广东 · 2,586 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.26.16</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 深圳/广东 · 2,384 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.248.179</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 2,182 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.137.144.220</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 长沙/湖南 · 2,019 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.129.245</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 1,913 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.221.254</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 1,861 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.64.213</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 天津/天津 · 1,748 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.205.201</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 1,590 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.139.205.222</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 1,590 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.196.150</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 北京/北京 · 1,443 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.212.93.230</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 1,415 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.125.250</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 深圳/广东 · 1,283 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.125.175</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 深圳/广东 · 1,219 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.212.195.239</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 1,197 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.129.154</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 哈尔滨/黑龙江 · 1,191 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.138.238.164</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 苏州/江苏 · 1,135 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.213.164.210</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 732 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.140.231.20</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 708 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.133.201.15</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 成都/四川 · 604 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.67.54</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 483 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.134.75.211</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 380 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">2409:8a20:c67d:4620:b80e:6afd:f60b:ee22</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 6 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">2a09:bac1:1980:20::57f:78</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 2 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">104.28.208.134</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 2 次</span></span>
-<span style="font-size:12px;line-height:1.75;font-family:var(--mono);white-space:nowrap"><span style="font-size:12px;color:var(--text-primary)">36.149.127.88</span><span style="font-size:11.5px;color:var(--text-secondary)"> · 归属未知 · 1 次</span></span>
-</div>
-</details>
+展开完整 60 个来源 IP 与请求数
+
+36.138.127.161 · 深圳/广东 · 16,461 次36.139.205.200 · 成都/四川 · 16,417 次36.134.73.253 · 兰州/甘肃 · 14,065 次36.137.48.30 · 长春/吉林 · 14,056 次36.213.162.44 · 苏州/江苏 · 13,220 次36.140.126.159 · 杭州/浙江 · 12,896 次36.140.243.181 · 北京/北京 · 12,851 次36.137.50.89 · 兰州/甘肃 · 12,535 次36.213.210.56 · 苏州/江苏 · 11,245 次36.140.166.61 · 北京/北京 · 11,172 次36.138.248.173 · 苏州/江苏 · 11,123 次36.140.218.131 · 北京/北京 · 10,257 次36.133.98.254 · 西安/陕西 · 10,161 次36.139.214.221 · 成都/四川 · 10,054 次36.139.212.205 · 成都/四川 · 9,979 次36.140.196.231 · 北京/北京 · 8,603 次36.133.103.162 · 西安/陕西 · 8,175 次36.213.195.73 · 苏州/江苏 · 7,748 次36.148.4.40 · 长沙/湖南 · 7,133 次36.140.231.63 · 北京/北京 · 6,622 次36.137.20.130 · 昆明/云南 · 6,424 次36.137.20.228 · 昆明/云南 · 6,060 次36.133.16.135 · 长沙/湖南 · 5,965 次36.164.3.138 · 北京/北京 · 5,891 次36.140.231.236 · 北京/北京 · 5,297 次36.134.80.209 · 南昌/江西 · 5,156 次36.139.205.212 · 成都/四川 · 5,054 次36.213.110.125 · 苏州/江苏 · 4,652 次36.134.76.179 · 太原/山西 · 4,425 次36.139.214.209 · 成都/四川 · 4,373 次36.133.103.99 · 西安/陕西 · 3,773 次36.213.150.37 · 苏州/江苏 · 3,418 次36.213.164.189 · 苏州/江苏 · 2,845 次36.139.26.203 · 深圳/广东 · 2,836 次36.213.204.219 · 苏州/江苏 · 2,606 次112.33.24.106 · 广州/广东 · 2,586 次36.139.26.16 · 深圳/广东 · 2,384 次36.138.248.179 · 苏州/江苏 · 2,182 次36.137.144.220 · 长沙/湖南 · 2,019 次36.213.129.245 · 苏州/江苏 · 1,913 次36.140.221.254 · 北京/北京 · 1,861 次36.134.64.213 · 天津/天津 · 1,748 次36.139.205.201 · 成都/四川 · 1,590 次36.139.205.222 · 成都/四川 · 1,590 次36.140.196.150 · 北京/北京 · 1,443 次36.212.93.230 · 苏州/江苏 · 1,415 次36.138.125.250 · 深圳/广东 · 1,283 次36.138.125.175 · 深圳/广东 · 1,219 次36.212.195.239 · 苏州/江苏 · 1,197 次36.138.129.154 · 哈尔滨/黑龙江 · 1,191 次36.138.238.164 · 苏州/江苏 · 1,135 次36.213.164.210 · 归属未知 · 732 次36.140.231.20 · 归属未知 · 708 次36.133.201.15 · 成都/四川 · 604 次36.134.67.54 · 归属未知 · 483 次36.134.75.211 · 归属未知 · 380 次2409:8a20:c67d:4620:b80e:6afd:f60b:ee22 · 归属未知 · 6 次2a09:bac1:1980:20::57f:78 · 归属未知 · 2 次104.28.208.134 · 归属未知 · 2 次36.149.127.88 · 归属未知 · 1 次
 
 ---
 
@@ -323,7 +151,7 @@ Workers 里 lemon-getip 的指标能对应上：12-17 00:00 到 12-19 00:00（GM
 - 200：251,703 次（77.5%）——15:10:53–18:33:52 基本全部返回 200，18:33:53 规则生效后只剩 3 次
 - 444：71,441 次（22.0%）——其中 157 次在 17:15:05–17:17:34（智能 CC 误封回源节点），71,284 次在 18:33:53–19:35:06（UA 规则静默断开）
 - 403：1,667 次（0.5%）——集中在 18:33:53–18:56:05，与 444 同时出现，之后不再出现
-- 502：3 次（<0.1%）——17:57:31、17:58:56（2 次），少量回源异常
+- 502：3 次（&lt;0.1%）——17:57:31、17:58:56（2 次），少量回源异常
 
 18:33:52 自定义规则生效后到日志结束，仍有 72,954 次 DG-Probe 请求到达源站 WAF：其中 71,284 次返回 444（97.7%），1,667 次返回 403，仅 3 次返回 200。
 
@@ -350,7 +178,7 @@ Workers 里 lemon-getip 的指标能对应上：12-17 00:00 到 12-19 00:00（GM
 
 ## 处置措施
 
-- **18:33:52**：aaWAF 新增自定义规则，匹配 UA 中的 `DG-Probe`，执行拒绝（无响应 444）；18:34:02 起封禁表同步把命中的来源 IP 记为「自定义拦截: [DG-Probe]」（单次 600 秒）。作用体现在应用层不再处理请求，但流量仍会到达源站 WAF。
+- **18:33:52**：aaWAF 新增自定义规则，匹配 UA 中的 `DG-Probe`，执行拒绝（无响应 444）；18:34:02 起封禁表同步把命中的来源 IP 记为「自定义拦截: \[DG-Probe\]」（单次 600 秒）。作用体现在应用层不再处理请求，但流量仍会到达源站 WAF。
 - **19:35 后**：CDN 自定义规则拦截全部 DG-Probe 流量，源站日志里不再出现 DG-Probe 请求；攻击流量没有停，只是在边缘被挡住。
 - **日志减负**：关闭了 getip 的逐请求诊断日志（`GETIP_LOG=0`），避免高压期间继续写 journal，同时减少敏感请求头落盘。
 
