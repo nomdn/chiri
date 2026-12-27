@@ -40,7 +40,12 @@ export default defineConfig({
     ],
     rehypePlugins: [rehypeKatex, rehypeCleanup, rehypeImageProcessor, rehypeCopyCode]
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) => !/\/(open-graph|404)(\/|$)/.test(page)
+    })
+  ],
   vite: {
     resolve: {
       alias: {
